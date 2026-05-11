@@ -1,9 +1,10 @@
-import { AxiosError } from "axios";
 import { FormEvent, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api, { ApiResponse } from "../api/axios";
 import NotificationBanner from "../components/NotificationBanner";
 import { useAuthStore, User } from "../store/authStore";
+import { parseApiError } from "../utils/apiError";
+import { showSuccessNotification } from "../utils/notify";
 
 type Goal = "LOSE_WEIGHT" | "GAIN_WEIGHT" | "BUILD_MUSCLE" | "MAINTAIN";
 type ActivityLevel = "SEDENTARY" | "LIGHT" | "MODERATE" | "ACTIVE" | "ATHLETE";
@@ -22,6 +23,10 @@ interface RegisterPayload {
   goal: Goal;
   activityLevel: ActivityLevel;
   fitnessLevel: FitnessLevel;
+}
+
+interface RegisterRequest extends RegisterPayload {
+  planType: "FREE" | "PREMIUM";
 }
 
 type PlanChoice = "FREE" | "BASIC" | "ADVANCED";
@@ -61,6 +66,7 @@ const Register = (): JSX.Element => {
   );
   const [successMessage, setSuccessMessage] = useState("");
   const [selectedPlan, setSelectedPlan] = useState<PlanChoice>("FREE");
+  const [validationMessages, setValidationMessages] = useState<string[]>([]);
   const [form, setForm] = useState<RegisterPayload>({
     name: "",
     email: "",
@@ -82,12 +88,14 @@ const Register = (): JSX.Element => {
     setLoading(true);
     setError("");
     setSuccessMessage("");
+    setValidationMessages([]);
     try {
       const mappedPlan = selectedPlan === "ADVANCED" ? "PREMIUM" : "FREE";
-      const registerRes = await api.post<ApiResponse<RegisterData>>("/api/auth/register", {
+      const payload: RegisterRequest = {
         ...form,
         planType: mappedPlan,
-      });
+      };
+      const registerRes = await api.post<ApiResponse<RegisterData>>("/api/auth/register", payload);
       login(registerRes.data.data.user, registerRes.data.data.token);
       updateUser({ planType: selectedPlan });
       localStorage.setItem("fitai_token", registerRes.data.data.token);
@@ -96,13 +104,12 @@ const Register = (): JSX.Element => {
       localStorage.setItem("fitai_analysis", JSON.stringify(analysisRes.data.data));
       setSuccessMessage("Registration successful. Redirecting to dashboard...");
       setInfoMessage("");
+      showSuccessNotification("Registration Successful", "Your fitness profile is ready.");
       setTimeout(() => navigate("/dashboard"), 350);
     } catch (err) {
-      const axiosError = err as AxiosError<{ message?: string }>;
-      setError(
-        axiosError.response?.data?.message ||
-          "Registration failed. Please check your data and try again."
-      );
+      const parsed = parseApiError(err);
+      setError(parsed.description);
+      setValidationMessages(parsed.validationItems);
     } finally {
       setLoading(false);
     }
@@ -135,6 +142,16 @@ const Register = (): JSX.Element => {
           {infoMessage ? <NotificationBanner type="info" message={infoMessage} /> : null}
           {successMessage ? <NotificationBanner type="success" message={successMessage} /> : null}
           {error ? <NotificationBanner type="error" message={error} /> : null}
+          {validationMessages.length > 0 ? (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              <p className="font-semibold">Validation details:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {validationMessages.map((msg) => (
+                  <li key={msg}>{msg}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
 
         <form className="mt-8 space-y-6" onSubmit={handleFinalSubmit}>

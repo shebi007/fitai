@@ -22,6 +22,7 @@ const registerSchema = zod_1.z.object({
     goal: zod_1.z.enum(["LOSE_WEIGHT", "GAIN_WEIGHT", "BUILD_MUSCLE", "MAINTAIN"]),
     activityLevel: zod_1.z.enum(["SEDENTARY", "LIGHT", "MODERATE", "ACTIVE", "ATHLETE"]),
     fitnessLevel: zod_1.z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]),
+    planType: zod_1.z.enum(["FREE", "PREMIUM"]).optional(),
 });
 const loginSchema = zod_1.z.object({
     email: zod_1.z.string().email(),
@@ -50,6 +51,7 @@ router.post("/register", async (req, res, next) => {
             goal: payload.goal,
             activityLevel: payload.activityLevel,
             fitnessLevel: payload.fitnessLevel,
+            planType: payload.planType,
         });
         const token = signToken(user.id);
         const safeUser = (0, serializeUser_1.toPublicUser)(user);

@@ -29,6 +29,13 @@ export const errorHandler = (
           message: issue.message,
         })),
       },
+      error: {
+        type: "VALIDATION_ERROR",
+        details: err.issues.map((issue) => ({
+          field: issue.path.join("."),
+          message: issue.message,
+        })),
+      },
       message: "Validation failed",
     });
     return;
@@ -38,6 +45,10 @@ export const errorHandler = (
     res.status(409).json({
       success: false,
       data: {},
+      error: {
+        type: "DUPLICATE_KEY",
+        details: [{ field: "email", message: "Email already exists" }],
+      },
       message: "Email already exists",
     });
     return;
@@ -48,6 +59,13 @@ export const errorHandler = (
       success: false,
       data: {
         errors: Object.entries(err.errors).map(([field, e]) => ({
+          field,
+          message: e.message,
+        })),
+      },
+      error: {
+        type: "VALIDATION_ERROR",
+        details: Object.entries(err.errors).map(([field, e]) => ({
           field,
           message: e.message,
         })),
@@ -67,6 +85,12 @@ export const errorHandler = (
       : {
           detail: err instanceof Error ? err.message : String(err),
         },
+    error: {
+      type: "INTERNAL_ERROR",
+      details: isProd
+        ? []
+        : [{ field: "server", message: err instanceof Error ? err.message : String(err) }],
+    },
     message: isProd ? "Internal server error" : err instanceof Error ? err.message : "Internal server error",
   });
 };
