@@ -1,9 +1,11 @@
-import { AxiosError } from "axios";
 import { FormEvent, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api, { ApiResponse } from "../api/axios";
 import NotificationBanner from "../components/NotificationBanner";
+import ProductLogo from "../components/ProductLogo";
 import { useAuthStore, User } from "../store/authStore";
+import { parseApiError } from "../utils/apiError";
+import { showSuccessNotification } from "../utils/notify";
 
 type Goal = "LOSE_WEIGHT" | "GAIN_WEIGHT" | "BUILD_MUSCLE" | "MAINTAIN";
 type ActivityLevel = "SEDENTARY" | "LIGHT" | "MODERATE" | "ACTIVE" | "ATHLETE";
@@ -24,6 +26,10 @@ interface RegisterPayload {
   fitnessLevel: FitnessLevel;
 }
 
+interface RegisterRequest extends RegisterPayload {
+  planType: "FREE" | "PREMIUM";
+}
+
 type PlanChoice = "FREE" | "BASIC" | "ADVANCED";
 
 interface RegisterData {
@@ -41,6 +47,14 @@ interface AnalysisData {
   planSummary: string;
 }
 
+function isValidEmailFormat(email: string): boolean {
+  const trimmed = email.trim();
+  if (!trimmed || trimmed.length > 254) {
+    return false;
+  }
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+}
+
 const activityCards: Array<{ label: string; value: ActivityLevel; description: string }> = [
   { label: "Sedentary", value: "SEDENTARY", description: "Minimal exercise and desk lifestyle." },
   { label: "Light", value: "LIGHT", description: "Light training 1-3 days per week." },
@@ -54,6 +68,7 @@ const Register = (): JSX.Element => {
   const login = useAuthStore((state) => state.login);
   const updateUser = useAuthStore((state) => state.updateUser);
   const [step, setStep] = useState(1);
+  const [emailCheckLoading, setEmailCheckLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [infoMessage, setInfoMessage] = useState(
@@ -61,6 +76,7 @@ const Register = (): JSX.Element => {
   );
   const [successMessage, setSuccessMessage] = useState("");
   const [selectedPlan, setSelectedPlan] = useState<PlanChoice>("FREE");
+  const [validationMessages, setValidationMessages] = useState<string[]>([]);
   const [form, setForm] = useState<RegisterPayload>({
     name: "",
     email: "",
@@ -77,17 +93,60 @@ const Register = (): JSX.Element => {
 
   const progress = useMemo(() => (step / 5) * 100, [step]);
 
+  const handleStepNext = async (): Promise<void> => {
+    setError("");
+    setValidationMessages([]);
+    if (step >= 5) {
+      return;
+    }
+    if (step === 1) {
+      if (!form.name.trim()) {
+        setError("Please enter your full name.");
+        return;
+      }
+      const email = form.email.trim();
+      if (!isValidEmailFormat(email)) {
+        setError("Please enter a valid email address.");
+        return;
+      }
+      if (form.password.length < 8) {
+        setError("Password must be at least 8 characters.");
+        return;
+      }
+      setEmailCheckLoading(true);
+      try {
+        const res = await api.post<ApiResponse<{ available: boolean }>>("/api/auth/check-email", {
+          email,
+        });
+        if (!res.data.data.available) {
+          setError("This email is already registered. Sign in or use a different email.");
+          return;
+        }
+        setForm((prev) => ({ ...prev, email }));
+        setStep(2);
+      } catch (err) {
+        setError(parseApiError(err).description);
+      } finally {
+        setEmailCheckLoading(false);
+      }
+      return;
+    }
+    setStep((s) => Math.min(5, s + 1));
+  };
+
   const handleFinalSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setLoading(true);
     setError("");
     setSuccessMessage("");
+    setValidationMessages([]);
     try {
       const mappedPlan = selectedPlan === "ADVANCED" ? "PREMIUM" : "FREE";
-      const registerRes = await api.post<ApiResponse<RegisterData>>("/api/auth/register", {
+      const payload: RegisterRequest = {
         ...form,
         planType: mappedPlan,
-      });
+      };
+      const registerRes = await api.post<ApiResponse<RegisterData>>("/api/auth/register", payload);
       login(registerRes.data.data.user, registerRes.data.data.token);
       updateUser({ planType: selectedPlan });
       localStorage.setItem("fitai_token", registerRes.data.data.token);
@@ -96,45 +155,56 @@ const Register = (): JSX.Element => {
       localStorage.setItem("fitai_analysis", JSON.stringify(analysisRes.data.data));
       setSuccessMessage("Registration successful. Redirecting to dashboard...");
       setInfoMessage("");
+      showSuccessNotification("Registration Successful", "Your fitness profile is ready.");
       setTimeout(() => navigate("/dashboard"), 350);
-    } catch (err) {
-      const axiosError = err as AxiosError<{ message?: string }>;
-      setError(
-        axiosError.response?.data?.message ||
-          "Registration failed. Please check your data and try again."
-      );
+    } catch (error) {
+      const parsed = parseApiError(error);
+      setError(parsed.description);
+      setValidationMessages(parsed.validationItems);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="fitness-bg min-h-screen p-4 md:p-8">
-      <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid md:grid-cols-2">
-        <div className="fitness-hero hidden p-10 text-white md:block">
-          <h2 className="text-4xl font-bold">Transform with FitAI</h2>
-          <p className="mt-4 text-blue-100">
-            Build healthy habits with guided workouts, nutrition targets, and AI coaching.
+    <div className="register-page-bg min-h-screen p-4 md:p-8">
+      <div className="register-grid-overlay" aria-hidden />
+      <div className="register-orb register-orb--1" aria-hidden />
+      <div className="register-orb register-orb--2" aria-hidden />
+      <div className="register-orb register-orb--3" aria-hidden />
+      <div className="register-card-entrance relative z-10 mx-auto max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid md:grid-cols-2">
+        <div className="fitness-hero register-hero-panel hidden p-10 text-white md:block">
+          <h2 className="relative z-10 text-3xl font-bold drop-shadow-md">Start your fitness journey</h2>
+          <p className="relative z-10 mt-4 max-w-sm text-sm leading-relaxed text-blue-100">
+            Build your profile in a few steps and unlock personalized training and nutrition guidance.
           </p>
-          <div className="mt-8 rounded-xl bg-white/20 p-4 backdrop-blur-sm">
-            <p className="text-sm font-semibold">What you unlock after onboarding:</p>
-            <ul className="mt-2 space-y-1 text-sm text-blue-100">
-              <li>- Personalized plan summary and calorie target</li>
-              <li>- Daily macro and water recommendations</li>
-              <li>- Progress dashboard and streak tracking</li>
-            </ul>
-          </div>
         </div>
         <div className="p-6 md:p-10">
-        <h1 className="text-3xl font-bold text-primary">Create your FitAI profile</h1>
+        <div className="mb-2 flex flex-wrap items-center gap-3">
+          <ProductLogo markOnly imageClassName="h-10 w-10 shrink-0" />
+          <h1 className="text-3xl font-bold text-primary">Create your FitAI profile</h1>
+        </div>
         <p className="mt-1 text-sm text-slate-500">Step {step} of 5</p>
         <div className="mt-4 h-2 w-full rounded-full bg-slate-200">
-          <div className="h-2 rounded-full bg-accent transition-all" style={{ width: `${progress}%` }} />
+          <div
+            className="h-2 rounded-full bg-gradient-to-r from-accent to-cyan-600 transition-[width] duration-300 ease-out"
+            style={{ width: `${progress}%` }}
+          />
         </div>
         <div className="mt-4 space-y-3">
           {infoMessage ? <NotificationBanner type="info" message={infoMessage} /> : null}
           {successMessage ? <NotificationBanner type="success" message={successMessage} /> : null}
           {error ? <NotificationBanner type="error" message={error} /> : null}
+          {validationMessages.length > 0 ? (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              <p className="font-semibold">Validation details:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {validationMessages.map((msg) => (
+                  <li key={msg}>{msg}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
 
         <form className="mt-8 space-y-6" onSubmit={handleFinalSubmit}>
@@ -301,10 +371,11 @@ const Register = (): JSX.Element => {
             {step < 5 ? (
               <button
                 type="button"
-                onClick={() => setStep((s) => Math.min(5, s + 1))}
-                className="rounded-lg bg-accent px-5 py-2 font-semibold text-white"
+                onClick={() => void handleStepNext()}
+                disabled={step === 1 && emailCheckLoading}
+                className="rounded-lg bg-accent px-5 py-2 font-semibold text-white disabled:opacity-50"
               >
-                Next
+                {step === 1 && emailCheckLoading ? "Checking email…" : "Next"}
               </button>
             ) : (
               <button

@@ -1,4 +1,6 @@
 import axios, { AxiosError } from "axios";
+import { parseApiError } from "../utils/apiError";
+import { showErrorNotification } from "../utils/notify";
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -44,7 +46,15 @@ api.interceptors.response.use(
       localStorage.removeItem("fitai_auth");
       localStorage.removeItem("fitai_token");
       window.location.href = "/login";
+      return Promise.reject(error);
     }
+
+    const parsed = parseApiError(error);
+    const details = parsed.validationItems.length
+      ? `${parsed.description}\n${parsed.validationItems.join("\n")}`
+      : parsed.description;
+    showErrorNotification(parsed.title, details);
+
     return Promise.reject(error);
   }
 );

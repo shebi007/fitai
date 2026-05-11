@@ -27,6 +27,10 @@ const loginSchema = z.object({
   password: z.string().min(8),
 });
 
+const checkEmailSchema = z.object({
+  email: z.string().email(),
+});
+
 const signToken = (userId: string): string => {
   const jwtSecret = process.env.JWT_SECRET;
   if (!jwtSecret) {
@@ -34,6 +38,24 @@ const signToken = (userId: string): string => {
   }
   return jwt.sign({ userId }, jwtSecret, { expiresIn: "7d" });
 };
+
+router.post(
+  "/check-email",
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { email } = checkEmailSchema.parse(req.body);
+      const normalized = email.toLowerCase().trim();
+      const existing = await User.findOne({ email: normalized });
+      res.status(200).json({
+        success: true,
+        data: { available: !existing },
+        message: existing ? "Email is already registered" : "Email is available",
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 router.post(
   "/register",

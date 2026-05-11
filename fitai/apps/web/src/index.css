@@ -46,9 +46,10 @@ body {
 
 .fitness-hero {
   background-image: linear-gradient(rgba(15, 47, 77, 0.6), rgba(15, 47, 77, 0.7)),
-    url("https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=1600&q=80");
+    url("/fitness/bg-fit.webp");
   background-size: cover;
   background-position: center;
+  background-repeat: no-repeat;
 }
 
 @keyframes floatBlob {
@@ -58,5 +59,90 @@ body {
   }
   50% {
     transform: translateY(15px) scale(1.08);
+  }
+}
+
+/* Register page: calm backdrop (static decor, minimal one-shot entrance) */
+.register-page-bg {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    #0a1624 0%,
+    #0f2838 38%,
+    #153d4a 55%,
+    #1a3550 100%
+  );
+}
+
+.register-page-bg .register-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.register-page-bg .register-orb--1 {
+  width: min(380px, 85vw);
+  height: min(380px, 85vw);
+  left: -10%;
+  top: -15%;
+  background: rgba(45, 212, 191, 0.22);
+}
+
+.register-page-bg .register-orb--2 {
+  width: min(320px, 75vw);
+  height: min(320px, 75vw);
+  right: -8%;
+  top: 38%;
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.register-page-bg .register-orb--3 {
+  width: min(280px, 70vw);
+  height: min(280px, 70vw);
+  left: 20%;
+  bottom: -12%;
+  background: rgba(30, 58, 95, 0.35);
+}
+
+.register-page-bg .register-grid-overlay {
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  background-image: linear-gradient(
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px
+    ),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 48%, black 15%, transparent 72%);
+  pointer-events: none;
+}
+
+.register-card-entrance {
+  animation: registerCardIn 0.35s ease-out both;
+}
+
+@keyframes registerCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.register-page-bg .register-hero-panel {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .register-card-entrance {
+    animation: none;
   }
 }
