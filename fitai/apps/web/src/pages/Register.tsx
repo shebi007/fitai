@@ -167,13 +167,19 @@ const Register = (): JSX.Element => {
   };
 
   return (
-    <div className="register-page-bg min-h-screen p-4 md:p-8">
-      <div className="register-grid-overlay" aria-hidden />
+    <div className="register-page-bg flex min-h-screen w-full items-center justify-center p-4 py-8 md:p-8">
+      {/* <div className="register-grid-overlay" aria-hidden />
       <div className="register-orb register-orb--1" aria-hidden />
       <div className="register-orb register-orb--2" aria-hidden />
-      <div className="register-orb register-orb--3" aria-hidden />
-      <div className="register-card-entrance relative z-10 mx-auto max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid md:grid-cols-2">
-        <div className="fitness-hero register-hero-panel hidden p-10 text-white md:block">
+      <div className="register-orb register-orb--3" aria-hidden /> */}
+      <div className="register-card-entrance relative z-10 w-full max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid md:grid-cols-2">
+        <div className="fitness-hero register-hero-panel register-hero-image relative hidden flex-col justify-end gap-3 p-10 text-white md:flex">
+          <h2 className="relative z-10 text-3xl font-bold leading-tight drop-shadow-md">
+            Train with purpose
+          </h2>
+          <p className="relative z-10 max-w-sm text-sm leading-relaxed text-blue-100/95">
+            Your profile powers tailored workouts, macros, and progress insights—all in one place.
+          </p>
         </div>
         <div className="p-6 md:p-10">
         <div className="mb-2 flex flex-wrap items-center gap-3">
