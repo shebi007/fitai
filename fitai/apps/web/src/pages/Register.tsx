@@ -174,10 +174,6 @@ const Register = (): JSX.Element => {
       <div className="register-orb register-orb--3" aria-hidden />
       <div className="register-card-entrance relative z-10 mx-auto max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid md:grid-cols-2">
         <div className="fitness-hero register-hero-panel hidden p-10 text-white md:block">
-          <h2 className="relative z-10 text-3xl font-bold drop-shadow-md">Start your fitness journey</h2>
-          <p className="relative z-10 mt-4 max-w-sm text-sm leading-relaxed text-blue-100">
-            Build your profile in a few steps and unlock personalized training and nutrition guidance.
-          </p>
         </div>
         <div className="p-6 md:p-10">
         <div className="mb-2 flex flex-wrap items-center gap-3">
@@ -214,7 +210,7 @@ const Register = (): JSX.Element => {
                 <label className="mb-1 block text-sm font-semibold text-slate-700">
                   Full name <span className="text-rose-500">*</span>
                 </label>
-                <input className="w-full rounded-lg border p-3" placeholder="Muhammad Sheheryar" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
+                <input className="w-full rounded-lg border p-3" placeholder="" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
               </div>
               <div>
                 <label className="mb-1 block text-sm font-semibold text-slate-700">
