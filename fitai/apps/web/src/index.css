@@ -76,6 +76,96 @@ body {
   }
 }
 
+/* ── Onboarding full-screen flow (fitnessai-style) ─────────────── */
+.onboarding-bg {
+  background-image: linear-gradient(
+      rgba(0, 0, 0, 0.82),
+      rgba(0, 0, 0, 0.88)
+    ),
+    url("/fitness/register-hero.webp");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.onboarding-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 1rem 1.5rem;
+  transition: border-color 0.2s, background 0.2s;
+  -webkit-appearance: none;
+}
+
+.onboarding-input::placeholder {
+  color: rgba(255, 255, 255, 0.28);
+  font-weight: 400;
+}
+
+.onboarding-input:focus {
+  outline: none;
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* hide number spinners */
+.onboarding-input[type="number"]::-webkit-outer-spin-button,
+.onboarding-input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.onboarding-input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+.onboarding-option {
+  width: 100%;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  padding: 0.9rem 1.25rem;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+  cursor: pointer;
+}
+
+.onboarding-option:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.onboarding-option.selected {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+}
+
+@keyframes stepFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.onboarding-step {
+  animation: stepFadeUp 0.28s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-step {
+    animation: none;
+  }
+}
+
 /* Register page: calm backdrop (static decor, minimal one-shot entrance) */
 .register-page-bg {
   position: relative;
