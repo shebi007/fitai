@@ -56,7 +56,7 @@ const Login = (): JSX.Element => {
         onSubmit={handleSubmit}
         className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 px-5 py-4 md:px-8"
       >
-        <div className="onboarding-step w-[70vw] max-w-[500px]">1122
+        <div className="onboarding-step w-[70vw] max-w-[500px]">
           <div className="mb-5 flex flex-col items-center gap-3 justify-center">
             <img
               src={logoUrl}
