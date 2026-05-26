@@ -28,6 +28,9 @@ const loginSchema = zod_1.z.object({
     email: zod_1.z.string().email(),
     password: zod_1.z.string().min(8),
 });
+const checkEmailSchema = zod_1.z.object({
+    email: zod_1.z.string().email(),
+});
 const signToken = (userId) => {
     const jwtSecret = process.env.JWT_SECRET;
     if (!jwtSecret) {
@@ -35,6 +38,21 @@ const signToken = (userId) => {
     }
     return jsonwebtoken_1.default.sign({ userId }, jwtSecret, { expiresIn: "7d" });
 };
+router.post("/check-email", async (req, res, next) => {
+    try {
+        const { email } = checkEmailSchema.parse(req.body);
+        const normalized = email.toLowerCase().trim();
+        const existing = await User_1.User.findOne({ email: normalized });
+        res.status(200).json({
+            success: true,
+            data: { available: !existing },
+            message: existing ? "Email is already registered" : "Email is available",
+        });
+    }
+    catch (error) {
+        next(error);
+    }
+});
 router.post("/register", async (req, res, next) => {
     try {
         const payload = registerSchema.parse(req.body);

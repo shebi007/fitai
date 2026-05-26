@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import api, { ApiResponse } from "../api/axios";
 import Navbar from "../components/Navbar";
 import NotificationBanner from "../components/NotificationBanner";
@@ -104,10 +105,23 @@ const SkeletonCard = () => (
 );
 
 const Dashboard = (): JSX.Element => {
+  const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const [analysis, setAnalysis] = useState<AnalysisData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [waterConsumed, setWaterConsumed] = useState(0);
+
+  const waterGoalL = analysis ? Math.round(analysis.macros.water / 1000 * 10) / 10 : 2.5;
+
+  const handleAddWater = async (ml: number) => {
+    setWaterConsumed(prev => prev + ml);
+    try {
+      await api.post("/api/logs/water", { amountMl: ml });
+    } catch {
+      // optimistic update, no error needed
+    }
+  };
 
   useEffect(() => {
     const cached = localStorage.getItem("fitai_analysis");
@@ -130,6 +144,13 @@ const Dashboard = (): JSX.Element => {
         }
       } finally {
         setLoading(false);
+      }
+      // Fetch today's water
+      try {
+        const waterRes = await api.get<ApiResponse<{ amountMl: number }>>("/api/logs/water/today");
+        setWaterConsumed(waterRes.data.data.amountMl);
+      } catch {
+        // silent
       }
     };
     void fetchAnalysis();
@@ -192,6 +213,83 @@ const Dashboard = (): JSX.Element => {
               </span>
             </div>
           </div>
+        </section>
+
+        {/* ── DAILY OVERVIEW WIDGETS ─────────────────────────────── */}
+        <section className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Calories Ring */}
+          <div className="rounded-xl border border-dash-border bg-dash-card p-5 flex flex-col items-center">
+            <p className="text-xs font-bold uppercase tracking-widest text-dash-muted mb-3">Daily Calories</p>
+            <div className="relative">
+              <svg width="90" height="90" className="-rotate-90">
+                <circle cx="45" cy="45" r="38" stroke="#1e2d42" strokeWidth="8" fill="none" />
+                <circle
+                  cx="45" cy="45" r="38"
+                  stroke="#38bdf8" strokeWidth="8" fill="none"
+                  strokeLinecap="round"
+                  strokeDasharray={`${2 * Math.PI * 38}`}
+                  strokeDashoffset={`${2 * Math.PI * 38 * (1 - Math.min(1, (waterConsumed / (analysis?.calorieTarget ?? 2000))))}`}
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-lg font-bold text-white tabular-nums">0</span>
+                <span className="text-[10px] text-dash-muted">consumed</span>
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-dash-muted">Target: <span className="text-white font-semibold">{analysis?.calorieTarget ?? '--'} kcal</span></p>
+            <Link to="/diet" className="mt-3 text-xs font-bold text-neon hover:underline">Log Food →</Link>
+          </div>
+
+          {/* Water Tracker */}
+          <div className="rounded-xl border border-dash-border bg-dash-card p-5">
+            <p className="text-xs font-bold uppercase tracking-widest text-dash-muted mb-3">Water Intake</p>
+            <div className="flex items-end gap-2 mb-2">
+              <span className="text-2xl font-bold text-cyan-400 tabular-nums">{(waterConsumed / 1000).toFixed(1)}</span>
+              <span className="text-xs text-dash-muted mb-1">/ {waterGoalL}L</span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-dash-border mb-3 overflow-hidden">
+              <div
+                className="h-2 rounded-full bg-cyan-400 transition-all duration-500"
+                style={{ width: `${Math.min(100, Math.round((waterConsumed / (waterGoalL * 1000)) * 100))}%` }}
+              />
+            </div>
+            <div className="flex gap-2">
+              {[250, 500].map(ml => (
+                <button
+                  key={ml}
+                  type="button"
+                  onClick={() => void handleAddWater(ml)}
+                  className="flex-1 rounded-lg border border-cyan-400/30 bg-cyan-400/10 py-1.5 text-xs font-bold text-cyan-400 hover:bg-cyan-400/20 transition"
+                >
+                  +{ml}ml
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Streak */}
+          <div className="rounded-xl border border-dash-border bg-dash-card p-5 flex flex-col items-center justify-center">
+            <p className="text-xs font-bold uppercase tracking-widest text-dash-muted mb-2">Streak</p>
+            <div className="text-5xl font-extrabold text-orange-400 tabular-nums">{user?.streakCount ?? 0}</div>
+            <p className="mt-1 text-xs text-dash-muted">consecutive days</p>
+            <div className="mt-2 flex items-center gap-1 text-xs text-orange-400 font-semibold">
+              🔥 Keep it up!
+            </div>
+          </div>
+
+          {/* Today's Workout */}
+          <Link
+            to="/workouts"
+            className="rounded-xl border border-dash-border bg-dash-card p-5 flex flex-col justify-between hover:border-neon/30 transition group"
+          >
+            <p className="text-xs font-bold uppercase tracking-widest text-dash-muted mb-2">Today's Workout</p>
+            <div>
+              <div className="text-2xl mb-1">💪</div>
+              <p className="font-bold text-white text-sm">View Today's Plan</p>
+              <p className="text-xs text-dash-muted mt-1">Tap to see exercises</p>
+            </div>
+            <span className="mt-3 text-xs font-bold text-neon group-hover:underline">Start Workout →</span>
+          </Link>
         </section>
 
         {/* ── ERROR ─────────────────────────────────────────────── */}
@@ -404,6 +502,7 @@ const Dashboard = (): JSX.Element => {
           {!isPremium && (
             <button
               type="button"
+              onClick={() => navigate('/subscription')}
               className="mt-5 inline-block rounded-lg bg-neon px-6 py-2.5 text-sm font-bold text-dash-bg transition hover:opacity-90"
             >
               Upgrade Plan →

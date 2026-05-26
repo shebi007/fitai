@@ -14,6 +14,8 @@ export interface User {
   activityLevel: string;
   fitnessLevel: string;
   planType: string;
+  streakCount?: number;
+  xpPoints?: number;
 }
 
 interface AuthState {
